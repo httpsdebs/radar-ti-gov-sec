@@ -72,10 +72,23 @@
         <p id="notice" role="status"></p>
         <div class="overview">
           <dl class="metrics" id="metrics"></dl>
-          <section class="breakdown" aria-labelledby="breakdown-title">
+          <section class="breakdown" id="generic-breakdown" aria-labelledby="breakdown-title">
             <h3 id="breakdown-title"></h3>
             <div id="breakdown"></div>
           </section>
+          <div id="pncp-charts" class="pncp-charts" hidden>
+            <section class="breakdown" aria-labelledby="modalities-title">
+              <h3 id="modalities-title">Distribuição por modalidade</h3>
+              <p>Publicações e soma dos valores estimados informados</p>
+              <ul class="chart-list" id="modality-chart"></ul>
+            </section>
+            <section class="breakdown" aria-labelledby="buyers-title">
+              <h3 id="buyers-title">Top 5 órgãos compradores</h3>
+              <p>Órgãos com mais publicações no recorte atual</p>
+              <ol class="chart-list" id="buyer-chart"></ol>
+              <p id="buyer-chart-empty" hidden>Nenhum órgão comprador com os filtros atuais.</p>
+            </section>
+          </div>
         </div>
         <section id="domain-card" class="domain-card" aria-labelledby="domain-title" hidden>
           <header><h3 id="domain-title">Confiabilidade e infraestrutura do domínio</h3><p id="domain-score"></p></header>
