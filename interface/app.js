@@ -38,6 +38,13 @@ const publicOptions = {
   pncp:{SP:"São Paulo",RJ:"Rio de Janeiro"},
   seo:{bcb:"Banco Central do Brasil",ibge:"IBGE",govbr:"Gov.br",python:"Python.org",wikipedia:"Wikipédia em português"},
 };
+const seoUnavailable = "Não foi possível auditar este endereço ou o relatório ainda não foi gerado.";
+const emptyManifest = "Nenhum pacote válido foi encontrado. Envie ou cole um requirements.txt ou package.json com dependências.";
+const abbreviations = {
+  PNCP:"Portal Nacional de Contratações Públicas",
+  OSV:"Open Source Vulnerabilities (Base Aberta de Vulnerabilidades)",
+  CVE:"Common Vulnerabilities and Exposures (Vulnerabilidades e Exposição Comuns)",
+};
 const publicSelection = {pncp:"SP",seo:"bcb"};
 const initialPackages = [
   {name:"pandas",ecosystem:"PyPI"},{name:"fastapi",ecosystem:"PyPI"},
@@ -50,8 +57,7 @@ const severity = {critical:"CRÍTICA",high:"ALTA",moderate:"MÉDIA",low:"BAIXA",
 const cash = value => Number.isFinite(value) ? money.format(value) : "—";
 const configs = {
   pncp:{
-    hero:["Compras de TI.","Em perspectiva.","Acompanhe o que os órgãos públicos estão comprando e veja os prazos dos editais."],
-    source:"DADOS ABERTOS / PNCP", title:"Licitações de TI", desc:"Quem compra, o que foi publicado e quando terminam as propostas.",
+    source:"Portal Nacional de Contratações Públicas (PNCP)", title:"Licitações de TI", desc:"Veja o que os órgãos públicos compram, os valores estimados e os prazos para enviar propostas.",
     heading:"Publicações", breakdown:"Publicações por modalidade", columns:["Objeto e órgão","Valor estimado","Publicação","Fim das propostas"],
     filters:{all:"Todos os valores", known:"Com estimativa", unknown:"Sem estimativa"},
     valid:d=>Array.isArray(d.publicacoes) && d.publicacoes.every(r=>r && typeof r.objeto==="string"),
@@ -86,8 +92,7 @@ const configs = {
     },
   },
   cve:{
-    hero:["Sua stack.","Sob revisão.","Confira avisos aplicáveis ao seu inventário e encontre as versões de correção."],
-    source:"AVISOS DE SEGURANÇA / OSV", title:"Monitor de CVEs", desc:"Consulte avisos por pacote. Informe a versão instalada para verificar quais se aplicam.",
+    source:"Open Source Vulnerabilities, Base Aberta de Vulnerabilidades (OSV)", title:"Monitor de vulnerabilidades", desc:"Consulte avisos por pacote e veja identificadores do catálogo Common Vulnerabilities and Exposures, Vulnerabilidades e Exposição Comuns (CVE). Informe a versão instalada para verificar quais avisos se aplicam.",
     heading:"Pacotes e avisos", breakdown:"Distribuição dos registros", columns:["Pacote e versão","Aviso","Resumo","Versões de correção"],
     filters:{all:"Todos os pacotes", recent:"Avisos da semana", older:"Avisos anteriores", clear:"Sem aviso"},
     valid:d=>Array.isArray(d.stack) && d.stack.every(r=>r?.pacote && typeof r.pacote.name==="string" &&
@@ -114,8 +119,7 @@ const configs = {
     },
   },
   seo:{
-    hero:["Cada página","conta.","Encontre páginas quebradas, veja de onde vêm os links e priorize os ajustes."],
-    source:"AUDITORIA / HTML", title:"Auditoria de SEO", desc:"Veja quais links falham e quais páginas precisam de ajustes no HTML.",
+    source:"Auditoria técnica de sites", title:"Auditoria de SEO", desc:"Verifica meta tags (título e descrição das páginas), links quebrados, cabeçalhos de segurança HTTP, certificado TLS/SSL da conexão segura e registro de domínio via RDAP/WHOIS.",
     heading:"URLs verificadas", breakdown:"Saúde das URLs", columns:["URL","HTTP","Resultado"],
     filters:{all:"Todas as URLs", issue:"Com problemas", clear:"Sem problemas"},
     valid:d=>Array.isArray(d.resultados) && d.resultados.every(r=>typeof r?.url==="string" && Array.isArray(r.problemas)),
@@ -160,6 +164,12 @@ function detectBackend() {
   return backendProbe;
 }
 const element = (tag,text) => Object.assign(document.createElement(tag),{textContent:text??""});
+function explainAbbreviations(target, text) {
+  target.replaceChildren(...text.split(/\b(PNCP|OSV|CVE)\b/).map(part=>
+    Object.hasOwn(abbreviations,part)
+      ? Object.assign(element("abbr",part),{title:abbreviations[part]}) : part));
+}
+
 function safeLink(value) {
   try {
     const url = new URL(value);
@@ -190,28 +200,28 @@ function renderDomain(data) {
   const card=$("domain-card");
   card.hidden=active!=="seo" || !data;
   if (card.hidden) return;
-  const {registro,tls,cabecalhos,indice,selo,avisos}=data;
+  const {registro={},tls={},cabecalhos,indice,selo,avisos=[]}=data;
   const score=$("domain-score");
   score.textContent=indice==null ? "Índice indisponível" : `${indice}/100 · ${selo}`;
   score.dataset.level=selo;
   const body=$("domain-data");
   body.replaceChildren();
   const record=element("section"), certificate=element("section"), http=element("section");
-  record.append(element("h4","Registro RDAP"));
+  record.append(element("h4","Registro do domínio (RDAP/WHOIS)"));
   appendFacts(record,[
     ["Domínio",registro.dominio,registro.fonte],["Titular / empresa",registro.titular ?? "Não divulgado"],
     ["Documento",registro.documento ?? "Não divulgado"],["Criação",date(registro.criacao)],
     ["Expiração",date(registro.expiracao)],["Status",list(registro.status,", ") || "Indisponível"],
   ]);
   if (registro.erro) record.append(element("p",registro.erro));
-  certificate.append(element("h4","Certificado TLS"));
+  certificate.append(element("h4","Certificado TLS/SSL"));
   appendFacts(certificate,[
     ["Status",{valido:"Válido",invalido:"Inválido",indisponivel:"Indisponível"}[tls.status]],
     ["Emissor",tls.emissor],["Válido desde",date(tls.valido_de)],["Válido até",date(tls.valido_ate)],
     ["Dias restantes",tls.dias_restantes],
   ]);
   if (tls.erro) certificate.append(element("p",tls.erro));
-  http.append(element("h4","Cabeçalhos HTTP"));
+  http.append(element("h4","Cabeçalhos de segurança HTTP"));
   if (cabecalhos) appendFacts(http,Object.entries(cabecalhos).map(([nome,presente])=>[nome,presente?"Presente":"Ausente"]));
   else http.append(element("p","Cabeçalhos indisponíveis."));
   body.append(record,certificate,http);
@@ -345,15 +355,17 @@ function renderRows() {
     fragment.append(tr);
   }
   $("tbody").replaceChildren(fragment);
+  const state = requests[active];
+  let message = "";
   if (!visible.length) {
-    const message = reports[active] ? "Nenhum registro encontrado."
-      : requests[active]?.pending ? "Carregando dados…"
-      : "Nenhum relatório disponível.";
-    const tr=element("tr"), td=element("td",message);
-    td.colSpan=configs[active].columns.length+1;
-    tr.append(td);
-    $("tbody").append(tr);
+    if (state?.pending) message = "Carregando dados…";
+    else if (active === "seo" && !rows.length) message = seoUnavailable;
+    else if (!reports[active]) message = "Nenhum relatório disponível.";
+    else if (active === "pncp") message = "Nenhuma licitação encontrada para este filtro. Tente limpar a busca ou exibir encerradas.";
+    else message = "Nenhum registro encontrado. Tente limpar a busca ou alterar o filtro.";
   }
+  $("records-empty").textContent = message;
+  $("table-scroll").hidden = !visible.length;
 }
 
 function render() {
@@ -366,12 +378,8 @@ function render() {
     else link.removeAttribute("aria-current");
   }
   if ($("detail-sheet").open) $("detail-sheet").close();
-  $("hero-label").textContent=config.source;
-  $("hero-main").textContent=config.hero[0];
-  $("hero-emphasis").textContent=config.hero[1];
-  $("hero-description").textContent=config.hero[2];
   $("project-title").textContent=config.title;
-  $("description").textContent=config.desc;
+  explainAbbreviations($("description"),config.desc);
   $("records-title").textContent=config.heading;
   for (const project of Object.keys(configs)) {
     $(project+"-form").hidden=project!==active || (project!=="cve" && backendAvailable!==true);
@@ -435,11 +443,15 @@ function render() {
   renderRows();
 }
 
+document.querySelector(".skip-link").addEventListener("click",event=>{
+  event.preventDefault();
+  $("conteudo-principal").focus();
+  $("conteudo-principal").scrollIntoView();
+});
 window.addEventListener("hashchange",()=>{
-  if (location.hash!=="#conteudo") {
-    render();
-    void initializeProject(active);
-  }
+  if (location.hash==="#conteudo-principal") return;
+  render();
+  void initializeProject(active);
 });
 $("search").addEventListener("input",renderRows);
 $("filter").addEventListener("change",renderRows);
@@ -464,10 +476,12 @@ function renderStatus() {
   $("loading").hidden=!state.pending;
   const source = data?.publico ? "Dados reais" : data ? (state.fresh && !data.cache ? "Dados ao vivo" : "Cache / última coleta")
     : "Aguardando dados";
-  $("source").textContent=source;
+  explainAbbreviations($("source"),configs[active].source + " · " + source);
   $("source").dataset.status=data ? state.fresh && !data.cache && !data.publico ? "live" : "cache" : "idle";
+  $("notice").classList.toggle("feedback",Boolean(state.error));
   $("notice").textContent=[
     state.pending && "Carregando dados…",
+    state.error && active==="seo" && data?.resultados.length && seoUnavailable,
     state.error || data?.aviso,
     data?.publico && `Dados reais · Atualizado automaticamente via GitHub Actions em ${timestamp.format(new Date(data.gerado_em))}`,
     data && !data.publico && "Última coleta real: " + timestamp.format(new Date(data.gerado_em)),
@@ -495,12 +509,14 @@ async function runCollection(project, load) {
     reports[project]=data;
     state.fresh=!data.cache && !data.publico;
   } catch (error) {
-    state.error=error.name==="TimeoutError" ? "A coleta excedeu o tempo de espera." :
+    state.error=project==="cve" && error.message==="O manifesto não contém dependências reconhecidas." ? emptyManifest :
+      error.name==="TimeoutError" ? "A coleta excedeu o tempo de espera." :
       error instanceof TypeError || error instanceof SyntaxError ? "A fonte de dados está indisponível." : error.message;
   } finally {
     state.pending=false;
     if (project===active) render();
   }
+  return state;
 }
 
 async function loadPublic(project) {
@@ -605,34 +621,53 @@ $("cve-form").addEventListener("submit",event=>{
   collect("cve","cve",{pacotes});
 });
 const manifestDialog=$("manifest-dialog");
-$("cve-import").addEventListener("click",()=>manifestDialog.showModal());
+const manifestError=$("manifest-error");
+const manifestSubmit=$("manifest-form").querySelector('button[type="submit"]');
+$("cve-import").addEventListener("click",()=>{
+  manifestError.textContent="";
+  manifestDialog.showModal();
+});
 $("manifest-file").addEventListener("change",async event=>{
   const file=event.target.files[0];
   if (!file) return;
-  $("manifest-error").textContent="";
+  manifestError.textContent="";
   try {
     if (file.size>96_000) throw new Error("Envie um arquivo de até 96 KB.");
     $("manifest-content").value=await file.text();
     $("manifest-format").value=file.name.toLowerCase().endsWith(".json")?"package.json":"requirements.txt";
+    if (!$("manifest-content").value.trim()) manifestError.textContent=emptyManifest;
   } catch (error) {
-    $("manifest-error").textContent=error.message;
+    manifestError.textContent=error.message;
   }
 });
 $("manifest-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if (requests.cve?.pending) {
-    $("manifest-error").textContent="Aguarde a consulta atual.";
+    manifestError.textContent="Aguarde a consulta atual.";
     return;
   }
   const manifesto={formato:$("manifest-format").value,conteudo:$("manifest-content").value};
-  const payload={manifesto};
-  if (new TextEncoder().encode(JSON.stringify(payload)).length>131_072) {
-    $("manifest-error").textContent="O conteúdo excede o limite de importação.";
+  if (!manifesto.conteudo.trim()) {
+    manifestError.textContent=emptyManifest;
+    $("manifest-content").focus();
     return;
   }
-  $("manifest-error").textContent="";
-  manifestDialog.close();
-  await collect("cve","cve",payload);
+  const payload={manifesto};
+  if (new TextEncoder().encode(JSON.stringify(payload)).length>131_072) {
+    manifestError.textContent="O conteúdo excede o limite de importação.";
+    return;
+  }
+  manifestError.textContent="Consultando dependências…";
+  manifestSubmit.disabled=true;
+  const result=await collect("cve","cve",payload);
+  manifestSubmit.disabled=false;
+  if (!result?.error) {
+    manifestError.textContent="";
+    if (manifestDialog.open) manifestDialog.close();
+    return;
+  }
+  manifestError.textContent=result.error;
+  if (manifestDialog.open) manifestSubmit.focus();
 });
 for (const [id,ecosystem,names] of [
   ["preset-python","PyPI",["pandas","numpy","requests","jupyterlab"]],
