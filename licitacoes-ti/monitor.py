@@ -8,12 +8,15 @@ from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from http.client import HTTPException
+from threading import Lock
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ENDPOINT = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
 MODALIDADES_WEB = (6, 8, 4)
+PAUSA_PNCP = 1.2
+REQUISICAO_PNCP = Lock()
 UFS = set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
 CLASSIFICACAO = {
     "Software e licenças": ("software", "softwares", "licença de uso", "licenças de uso", "saas",
@@ -45,9 +48,19 @@ def preparar_classificacao(termos):
 
 def carregar_pagina(filtros):
     url = f"{ENDPOINT}?{urlencode(filtros)}"
-    pedido = Request(url, headers={"Accept": "application/json", "User-Agent": "Observatorio-PNCP/2.0"})
+    pedido = Request(url, headers={
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (compatible; Observatorio-PNCP/2.1)",
+    })
+    # Mantém o intervalo também quando há consultas locais simultâneas.
+    with REQUISICAO_PNCP:
+        return solicitar_pagina(pedido)
+
+
+def solicitar_pagina(pedido):
     for tentativa in range(3):
         espera = 2 ** tentativa
+        time.sleep(PAUSA_PNCP)
         try:
             with urlopen(pedido, timeout=20) as resposta:
                 if resposta.status == 204:
@@ -73,8 +86,10 @@ def carregar_pagina(filtros):
                                  if isinstance(dados.get(k), str) and dados[k].strip()), erro.reason) if isinstance(dados, dict) else erro.reason
                 raise ValueError(f"PNCP HTTP {codigo}: {str(mensagem)[:300]}") from erro
             erro.close()
+            if codigo == 429:
+                espera = 5 * 2 ** tentativa
             if retry_after.isdecimal() and len(retry_after) < 8:
-                espera = min(30, max(espera, int(retry_after)))
+                espera = max(espera, int(retry_after))
         except (OSError, HTTPException) as erro:
             if tentativa == 2:
                 raise ValueError(f"API do PNCP indisponível: {erro}") from erro

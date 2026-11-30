@@ -93,7 +93,7 @@ class MonitorTest(unittest.TestCase):
         resposta.status = 200
         abrir.side_effect = [erro, resposta]
         self.assertEqual(carregar_pagina({"pagina": 1})["data"], [])
-        dormir.assert_called_once_with(3)
+        self.assertEqual([c.args[0] for c in dormir.call_args_list], [1.2, 5, 1.2])
 
 
 if __name__ == "__main__":

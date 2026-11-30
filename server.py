@@ -72,11 +72,11 @@ def salvar_cache_pncp(relatorio):
                 temporario.unlink(missing_ok=True)
 
 
-def consultar_pncp(uf, inicio, fim, *, tolerar_falhas=False):
+def consultar_pncp(uf, inicio, fim, *, tolerar_falhas=False, paginas=10, paralelismo=1):
     return pncp.gerar_relatorio(argparse.Namespace(
         uf=uf, inicio=inicio, fim=fim, modalidade=list(pncp.MODALIDADES_WEB),
-        paginas=10, tamanho_pagina=50, aceitar_parcial=True, cnpj=None, termo=None,
-        demo=False, paralelismo=3, tolerar_falhas=tolerar_falhas,
+        paginas=paginas, tamanho_pagina=50, aceitar_parcial=True, cnpj=None, termo=None,
+        demo=False, paralelismo=paralelismo, tolerar_falhas=tolerar_falhas,
     ))
 
 
