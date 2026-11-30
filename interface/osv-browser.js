@@ -47,6 +47,7 @@ const browserOSV = (() => {
     } else {
       throw new Error("Selecione requirements.txt ou package.json.");
     }
+    if (!packages.length) throw new Error("O manifesto não contém dependências reconhecidas.");
     return {packages,ignorados};
   }
 

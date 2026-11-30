@@ -20,11 +20,8 @@ button,select{cursor:pointer}
 .art canvas{display:block;width:100%;height:100%;visibility:hidden}
 .art canvas.ready{visibility:visible}
 .hero-copy{padding:40px clamp(24px,5vw,72px);width:min(100%,670px)}
-.hero-label{color:var(--accent);display:flex;align-items:center;gap:.65rem;margin:0 0 17px}
-.hero-label span{width:13px;height:1px;background:currentColor}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(3.2rem,7vw,6.5rem);letter-spacing:-.088em;line-height:.91;font-weight:650}
-h1 em{font:italic 1.08em/.85 Georgia,serif;color:var(--accent);letter-spacing:-.09em}
 .hero-copy>p:last-child{color:#e0e8db;margin-top:24px;max-width:36ch;text-wrap:pretty}
 .projects{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-top:17px}
 .projects a{position:relative;padding:15px 0;font-weight:600;color:var(--muted);white-space:nowrap}
@@ -90,13 +87,9 @@ footer{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--muted);f
 :root[data-project="seo"]{--wash:#463629;--hero:#251f18}
 .hero{background:var(--hero);border-color:color-mix(in srgb,var(--accent) 20%,var(--hero));min-height:350px}
 .art{inset:0 0 0 27%;background:radial-gradient(ellipse at 74% 50%,var(--wash),transparent 73%)}
-.hero-label{letter-spacing:.12em;font-size:.78rem}
-.hero-label::before{content:"";width:18px;height:1px;background:currentColor}
 .hero-copy{width:min(100%,790px)}
 .hero h1{font-size:clamp(3rem,6.2vw,5.45rem);letter-spacing:-.079em;line-height:.96}
-.hero h1 span,.hero h1 em{display:block}
-.hero h1 em{font-size:1em;line-height:1.02;letter-spacing:-.079em}
-.hero-copy>p:last-child{max-width:40ch}
+.hero-copy>p:last-child{max-width:54ch}
 .projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:11px}
 .projects a{min-height:52px;display:grid;place-items:center;text-align:center;padding:10px 8px;white-space:normal;line-height:1.25}
 .projects a[aria-current]{background:color-mix(in srgb,var(--accent) 5%,transparent)}
@@ -270,3 +263,13 @@ h1, h2, h3 { text-wrap: balance; }
 .manifest-form textarea, .update-command pre { padding: .65rem; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: .45rem; font: .9rem/1.55 var(--mono); }
 .update-command { margin-top: 1rem; }
 .update-command pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.feedback:not(:empty) {
+  padding: .75rem 1rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+.records-empty:not(:empty) { margin: 0 20px 16px; }

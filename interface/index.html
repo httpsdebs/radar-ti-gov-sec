@@ -12,25 +12,24 @@
   <script src="shader.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
   <div class="shell">
     <header class="top">
-      <a class="brand" href="#pncp"><span class="mark" aria-hidden="true"></span>Observatório</a>
+      <a class="brand" href="#"><span class="mark" aria-hidden="true"></span>Observatório</a>
       <a class="office-link" id="office-link" href="/" hidden>Abrir Habblaud</a>
     </header>
-    <main id="conteudo" tabindex="-1">
+    <main id="conteudo-principal" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
         <div class="art" aria-hidden="true"><canvas id="shader"></canvas></div>
         <div class="hero-copy">
-          <p class="mono hero-label" id="hero-label">DADOS ABERTOS / PNCP</p>
-          <h1 id="hero-title"><span id="hero-main">Compras de TI.</span><em id="hero-emphasis">Em perspectiva.</em></h1>
-          <p id="hero-description">Acompanhe o que os órgãos públicos estão comprando e veja os prazos dos editais.</p>
+          <h1 id="hero-title">Observatório de tecnologia</h1>
+          <p>Monitore compras públicas de TI, acompanhe vulnerabilidades em dependências de software e faça auditorias técnicas de sites.</p>
         </div>
       </section>
       <nav class="projects" aria-label="Projetos">
-        <a href="#pncp">Licitações de TI</a>
-        <a href="#cve">Monitor de CVEs</a>
-        <a href="#seo">Auditoria de SEO</a>
+        <a id="pncp" href="#pncp">Licitações de TI</a>
+        <a id="cve" href="#cve">Monitor de vulnerabilidades</a>
+        <a id="seo" href="#seo">Auditoria de SEO</a>
       </nav>
       <section class="workspace" aria-labelledby="project-title">
         <header class="project-header">
@@ -95,7 +94,8 @@
               <button type="button" id="hide-closed" aria-pressed="false">Ocultar encerradas</button>
             </div>
           </div>
-          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="records-title">
+          <p id="records-empty" class="feedback records-empty" role="status"></p>
+          <div id="table-scroll" class="table-scroll" tabindex="0" role="region" aria-labelledby="records-title">
             <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
           </div>
         </section>
@@ -113,9 +113,9 @@
       <form class="manifest-form" id="manifest-form">
         <label>Formato <select id="manifest-format"><option>requirements.txt</option><option>package.json</option></select></label>
         <label>Arquivo <input id="manifest-file" type="file" accept=".txt,.json,text/plain,application/json"></label>
-        <label>Conteúdo <textarea id="manifest-content" rows="9" required spellcheck="false"></textarea></label>
-        <p>Versões exatas são consultadas na OSV. Faixas de versões são consultadas pelo histórico do pacote.</p>
-        <p id="manifest-error" role="status"></p>
+        <label>Conteúdo <textarea id="manifest-content" rows="9" aria-describedby="manifest-error" spellcheck="false"></textarea></label>
+        <p>Versões exatas são consultadas na Base Aberta de Vulnerabilidades (<abbr title="Open Source Vulnerabilities (Base Aberta de Vulnerabilidades)">OSV</abbr>). Faixas de versões são consultadas pelo histórico do pacote.</p>
+        <p id="manifest-error" class="feedback" role="status"></p>
         <button type="submit">Auditar dependências</button>
       </form>
     </dialog>
@@ -126,7 +126,7 @@
       </header>
       <div id="detail-body"></div>
     </dialog>
-    <footer><a href="#hero-title">Observatório</a><span>PNCP · OSV · HTML</span></footer>
+    <footer><a href="#">Observatório</a></footer>
   </div>
 </body>
 </html>
