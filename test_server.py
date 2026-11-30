@@ -27,7 +27,7 @@ class PNCPTest(unittest.TestCase):
                 self.assertTrue(arquivo.exists())
                 args = coletar.call_args.args[0]
                 self.assertEqual(args.modalidade, [6, 8, 4])
-                self.assertEqual(args.paralelismo, 3)
+                self.assertEqual(args.paralelismo, 1)
                 self.assertEqual((args.fim - args.inicio).days, 59)
 
                 coletar.side_effect = OSError("PNCP indisponível")
@@ -54,8 +54,9 @@ def requisicao(metodo, rota, payload=None):
     return int(cabecalhos.split()[1]), json.loads(conteudo)
 
 
+@patch.object(server.pncp.time, "sleep", return_value=None)
 class IntegracaoTest(unittest.TestCase):
-    def test_pncp_usa_50_e_aceita_nulos(self):
+    def test_pncp_usa_50_e_aceita_nulos(self, _dormir):
         def resposta(pedido, timeout):
             self.assertIn("tamanhoPagina=50", pedido.full_url)
             self.assertIn("pagina=1", pedido.full_url)
@@ -76,7 +77,7 @@ class IntegracaoTest(unittest.TestCase):
         self.assertEqual(status, 502)
         self.assertIn("422: Intervalo indisponivel", dados["error"])
 
-    def test_pncp_postgresql_preserva_modalidade_que_respondeu(self):
+    def test_pncp_postgresql_preserva_modalidade_que_respondeu(self, _dormir):
         from datetime import date
 
         urls = []
@@ -112,7 +113,7 @@ class IntegracaoTest(unittest.TestCase):
         self.assertEqual(publicacao["uf"], "SP")
         self.assertIsNone(publicacao["valor_estimado_brl"])
 
-    def test_pncp_endpoint_retorna_90_dias(self):
+    def test_pncp_endpoint_retorna_90_dias(self, _dormir):
         from urllib.parse import parse_qs, urlsplit
 
         pedidos = []
@@ -131,7 +132,7 @@ class IntegracaoTest(unittest.TestCase):
         self.assertEqual(len(pedidos), 9)
         self.assertEqual(len({(p["dataInicial"][0], p["dataFinal"][0]) for p in pedidos}), 3)
 
-    def test_importacao_cve_exata_e_por_faixa(self):
+    def test_importacao_cve_exata_e_por_faixa(self, _dormir):
         manifesto = {"formato": "requirements.txt",
                      "conteudo": "requests==2.19.0\npandas[performance]>=2\n-r local.txt"}
         with patch.object(server.osv, "consultar", return_value=[]):
@@ -150,7 +151,7 @@ class IntegracaoTest(unittest.TestCase):
             "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
         }]}), "critical")
 
-    def test_seo_mascara_documento_e_sinaliza_registro_recente(self):
+    def test_seo_mascara_documento_e_sinaliza_registro_recente(self, _dormir):
         from datetime import datetime, timezone
 
         rdap = {"events": [{"eventAction": "registration", "eventDate": datetime.now(timezone.utc).isoformat()}],

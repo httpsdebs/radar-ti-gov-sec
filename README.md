@@ -24,7 +24,7 @@ O workflow roda diariamente às **08h de Brasília** (11h UTC), aceita disparo m
 
 ### Painéis no modo estático
 
-- **Licitações de TI** usa `interface/data/pncp.json` para selecionar SP ou RJ nos últimos 15 dias da coleta.
+- **Licitações de TI** usa `interface/data/pncp.json` para selecionar SP ou RJ nos últimos 15 dias da coleta. O gerador consulta SP e RJ em sequência e lê até duas páginas por modalidade, com pausa de 1,2 s entre requisições.
 - **Auditoria de SEO** usa `interface/data/seo.json` para selecionar Banco Central, IBGE, Gov.br, Python.org ou Wikipédia em português. Cada relatório inclui a auditoria de infraestrutura disponível.
 - **Monitor de CVEs** consulta a OSV ao abrir a aba com pandas, fastapi, requests e vite. Formulário, presets e importação usam a mesma fonte ao vivo. [API da OSV](https://google.github.io/osv.dev/post-v1-query/)
 
@@ -47,7 +47,7 @@ python3 server.py
 
 Abra [http://127.0.0.1:8765/](http://127.0.0.1:8765/). O servidor usa a biblioteca padrão do Python e precisa de acesso à internet para fazer as coletas.
 
-- **Licitações de TI.** Selecione a UF, informe o período e clique em **Buscar no PNCP agora**. A consulta percorre em paralelo pregão eletrônico (6), dispensa de licitação (8) e concorrência eletrônica (4). Períodos longos são divididos em janelas de até 30 dias, com até dez páginas de 50 registros por modalidade e janela. O ticket médio usa publicações com estimativa, e o volume por órgão usa a contagem de publicações. O painel sinaliza consultas parciais e permite filtrar por modalidade e ocultar prazos encerrados. Na indisponibilidade do PNCP, o servidor usa o último relatório salvo em `cache_pncp.json` e mostra a UF, o período e a hora da coleta original.
+- **Licitações de TI.** Selecione a UF, informe o período e clique em **Buscar no PNCP agora**. A consulta percorre em sequência pregão eletrônico (6), dispensa de licitação (8) e concorrência eletrônica (4). Períodos longos são divididos em janelas de até 30 dias, com até dez páginas de 50 registros por modalidade e janela. O ticket médio usa publicações com estimativa, e o volume por órgão usa a contagem de publicações. O painel sinaliza consultas parciais e permite filtrar por modalidade e ocultar prazos encerrados. Na indisponibilidade do PNCP, o servidor usa o último relatório salvo em `cache_pncp.json` e mostra a UF, o período e a hora da coleta original.
 - **Monitor de CVEs.** Adicione até dez pacotes e escolha PyPI ou npm ou mantenha a detecção automática. Uma versão instalada limita a consulta aos avisos aplicáveis. Sem versão, o painel mostra o histórico do pacote na OSV. Importe até 150 dependências únicas via `requirements.txt` ou `package.json`, ou use os presets. Faixas e marcadores não são resolvidos para versões instaladas. Os comandos na gaveta atualizam o pacote quando a OSV informa correções. Revise a versão instalada depois da atualização.
 - **Links e SEO.** Informe uma URL pública HTTP ou HTTPS. A auditoria cobre até 20 URLs da mesma origem e registra redirecionamentos, erros de HTTP e problemas no HTML. O painel também exibe registro RDAP, certificado TLS e quatro cabeçalhos da resposta inicial. O titular e o documento mascarado dependem dos campos públicos do registro. O índice técnico soma até 30 pontos pelo registro, 50 pelo TLS e 20 pelos cabeçalhos. O domínio recém-criado, o registro restritivo e o TLS perto de vencer aparecem como alertas.
 

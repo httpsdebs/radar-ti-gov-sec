@@ -48,12 +48,12 @@ def salvar(arquivo, relatorios):
             temporario.unlink(missing_ok=True)
 
 
-def atualizar(nome, alvos, coletar):
+def atualizar(nome, alvos, coletar, *, workers=3):
     arquivo = PUBLIC_DATA / f"{nome}.json"
     anteriores = ler_anterior(arquivo)
     relatorios = {chave: anteriores[chave] for chave in alvos if chave in anteriores}
     falhas = 0
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    with ThreadPoolExecutor(max_workers=workers) as executor:
         consultas = {chave: executor.submit(coletar, alvo) for chave, alvo in alvos.items()}
         for chave, consulta in consultas.items():
             try:
@@ -72,7 +72,11 @@ def main():
     PUBLIC_DATA.mkdir(parents=True, exist_ok=True)
     fim = (datetime.now(timezone.utc) - timedelta(hours=3)).date()
     inicio = fim - timedelta(days=14)
-    falhas = atualizar("pncp", {"SP": "SP", "RJ": "RJ"}, lambda uf: consultar_pncp(uf, inicio, fim))
+    falhas = atualizar(
+        "pncp", {"SP": "SP", "RJ": "RJ"},
+        lambda uf: consultar_pncp(uf, inicio, fim, paginas=2),
+        workers=1,
+    )
     falhas += atualizar("seo", SITES, coletar_seo)
     return int(bool(falhas))
 

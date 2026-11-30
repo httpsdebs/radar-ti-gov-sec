@@ -1,2 +1,4 @@
 cache_pncp.json
 .cache-pncp-*
+__pycache__/
+*.pyc
