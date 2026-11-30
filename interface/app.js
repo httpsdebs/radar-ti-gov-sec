@@ -55,10 +55,21 @@ const list = (value, separator) => Array.isArray(value) ? value.join(separator) 
 const detail = (label,value,url) => ({label,value,url});
 const severity = {critical:"CRÍTICA",high:"ALTA",moderate:"MÉDIA",low:"BAIXA",unknown:"Indisponível"};
 const cash = value => Number.isFinite(value) ? money.format(value) : "—";
+function rankBuyers(records) {
+  const buyers = new Map();
+  for (const {orgao,cnpj} of records) {
+    if (!orgao) continue;
+    const key = cnpj || orgao;
+    const buyer = buyers.get(key) ?? {orgao,total:0};
+    buyer.total++;
+    buyers.set(key,buyer);
+  }
+  return [...buyers.values()].sort((a,b)=>b.total-a.total || a.orgao.localeCompare(b.orgao,"pt-BR"));
+}
 const configs = {
   pncp:{
     source:"Portal Nacional de Contratações Públicas (PNCP)", title:"Licitações de TI", desc:"Veja o que os órgãos públicos compram, os valores estimados e os prazos para enviar propostas.",
-    heading:"Publicações", breakdown:"Publicações por modalidade", columns:["Objeto e órgão","Valor estimado","Publicação","Fim das propostas"],
+    heading:"Publicações", columns:["Objeto e órgão","Valor estimado","Publicação","Fim das propostas"],
     filters:{all:"Todos os valores", known:"Com estimativa", unknown:"Sem estimativa"},
     valid:d=>Array.isArray(d.publicacoes) && d.publicacoes.every(r=>r && typeof r.objeto==="string"),
     rows:d=>d.publicacoes.map(r=>({kind:Number.isFinite(r.valor_estimado_brl)?"known":"unknown", cells:[
@@ -75,17 +86,10 @@ const configs = {
     ],
     stats:d=>{
       const rows=d.publicacoes, values=rows.map(r=>r.valor_estimado_brl).filter(Number.isFinite);
-      const orgaos=new Map();
-      for (const {orgao,cnpj} of rows) {
-        if (!orgao) continue;
-        const key=cnpj || orgao;
-        const grupo=orgaos.get(key) ?? {orgao,total:0};
-        grupo.total++;
-        orgaos.set(key,grupo);
-      }
-      const maior=[...orgaos.values()].sort((a,b)=>b.total-a.total || a.orgao.localeCompare(b.orgao,"pt-BR"))[0];
+      const orgaos=rankBuyers(rows);
+      const [maior]=orgaos;
       const total=values.reduce((a,b)=>a+b,0);
-      return [["Publicações",rows.length],["Órgãos compradores",orgaos.size],
+      return [["Publicações",rows.length],["Órgãos compradores",orgaos.length],
         ["Total estimado",values.length?cash(total):"—"],["Ticket médio",values.length?cash(total/values.length):"—"],
         ["Órgão com maior volume",maior?.orgao??"—",maior ? `${number.format(maior.total)} publicações` : null]];
 
@@ -303,6 +307,62 @@ function openRecord(row) {
   $("detail-sheet").showModal();
 }
 
+function chartBar(tag, label, count, max, note) {
+  const block = element(tag);
+  block.className = "bar";
+  const text = element("span");
+  text.append(element("span",label),element("strong",number.format(count)));
+  const progress = Object.assign(element("progress"),{max:Math.max(max,1),value:count});
+  progress.setAttribute("aria-hidden","true");
+  block.append(text);
+  if (note) block.append(Object.assign(element("small",note),{className:"chart-value"}));
+  block.append(progress);
+  return block;
+}
+
+function renderMetrics(stats) {
+  $("metrics").replaceChildren(...stats.map(([label,value,note])=>{
+    const div=element("div");
+    const amount=element("dd",typeof value==="number"?number.format(value):value);
+    if (note) {
+      div.className="metric-text";
+      amount.append(Object.assign(element("span",note),{className:"sub"}));
+    }
+    div.append(element("dt",label),amount);
+    return div;
+  }));
+}
+
+function renderProcurementCharts(records) {
+  const distribution = new Map(["6","8","4"].map(id=>[id,{count:0,estimated:null}]));
+  for (const record of records) {
+    const category = distribution.get(String(record.modalidade_id));
+    if (!category) continue;
+    category.count++;
+    if (Number.isFinite(record.valor_estimado_brl)) {
+      category.estimated = (category.estimated ?? 0) + record.valor_estimado_brl;
+    }
+  }
+  $("modality-chart").replaceChildren(...Array.from(distribution,([id,{count,estimated}])=>{
+    const item = element("li");
+    const button = chartBar("button",modalities[id],count,records.length,
+      estimated===null ? "Sem estimativa informada" : cash(estimated));
+    button.type = "button";
+    button.disabled = count===0;
+    button.setAttribute("aria-pressed",String($("modalidade").value===id));
+    button.addEventListener("click",()=>{
+      $("modalidade").value = $("modalidade").value===id ? "" : id;
+      renderRows();
+      $("modalidade").focus();
+    });
+    item.append(button);
+    return item;
+  }));
+  const buyers = rankBuyers(records).slice(0,5);
+  $("buyer-chart").replaceChildren(...buyers.map(({orgao,total})=>chartBar("li",orgao,total,buyers[0].total)));
+  $("buyer-chart-empty").hidden=buyers.length>0;
+}
+
 function renderRows() {
   const query = $("search").value.trim().toLocaleLowerCase("pt-BR");
   const filter = $("filter").value;
@@ -312,6 +372,11 @@ function renderRows() {
     (active!=="pncp" || ((!modalidade || String(row.record.modalidade_id)===modalidade) &&
       (!hideClosed || deadline(row.record.fim_das_propostas).kind!=="closed"))) &&
     row.cells.some(c=>[c.main,c.sub].some(text=>String(text??"").toLocaleLowerCase("pt-BR").includes(query))));
+  if (active==="pncp") {
+    const records = visible.map(row=>row.record);
+    renderProcurementCharts(records);
+    renderMetrics(configs.pncp.stats({publicacoes:records}));
+  }
   $("export").disabled = visible.length === 0;
   $("count").textContent = `${number.format(visible.length)} de ${number.format(rows.length)} registros`;
   const fragment=document.createDocumentFragment();
@@ -370,7 +435,9 @@ function renderRows() {
 
 function render() {
   const key = location.hash.slice(1);
-  active = Object.hasOwn(configs,key) ? key : "pncp";
+  const project = Object.hasOwn(configs,key) ? key : "pncp";
+  const projectChanged = active!==project;
+  active = project;
   document.documentElement.dataset.project = active;
   const config = configs[active], data = reports[active] ?? emptyReports[active];
   for (const link of document.querySelectorAll(".projects a")) {
@@ -394,52 +461,36 @@ function render() {
   $("pncp-filters").hidden=active!=="pncp";
   renderDomain(data.confiabilidade);
   renderStatus();
-  $("search").value="";
-  $("filter").replaceChildren(...Object.entries(config.filters).map(([key,label])=>new Option(label,key)));
+  if (projectChanged) {
+    $("search").value="";
+    $("filter").replaceChildren(...Object.entries(config.filters).map(([key,label])=>new Option(label,key)));
+  }
   document.querySelector(".overview").hidden=!reports[active];
-  $("metrics").replaceChildren(...config.stats(data).map(([label,value,note])=>{
-    const div=element("div");
-    const amount=element("dd",typeof value==="number"?number.format(value):value);
-    if (note) {
-      div.className="metric-text";
-      amount.append(Object.assign(element("span",note),{className:"sub"}));
-    }
-    div.append(element("dt",label),amount);
-    return div;
-  }));
+  if (active!=="pncp") renderMetrics(config.stats(data));
   const headers=element("tr");
   headers.append(...config.columns.map(label=>Object.assign(element("th",label),{scope:"col"})));
   headers.append(Object.assign(element("th","Ações"),{scope:"col"}));
   $("thead").replaceChildren(headers);
   rows=config.rows(data);
-  $("breakdown-title").textContent=config.breakdown;
-  const byModality=active==="pncp";
-  const breakdowns=byModality ? [["6",modalities[6]],["8",modalities[8]],["4",modalities[4]]]
-    : Object.entries(config.filters).filter(([key])=>key!=="all");
-  const counts = new Map();
-  for (const row of rows) {
-    const key=byModality ? String(row.record.modalidade_id) : row.kind;
-    counts.set(key,(counts.get(key) ?? 0)+1);
+  $("generic-breakdown").hidden=active==="pncp";
+  $("pncp-charts").hidden=active!=="pncp";
+  if (active!=="pncp") {
+    $("breakdown-title").textContent=config.breakdown;
+    const counts = new Map();
+    for (const {kind} of rows) counts.set(kind,(counts.get(kind) ?? 0)+1);
+    $("breakdown").replaceChildren(...Object.entries(config.filters).filter(([key])=>key!=="all").map(([key,label])=>{
+      const total = counts.get(key) ?? 0;
+      const button = chartBar("button",label,total,rows.length);
+      button.type = "button";
+      button.disabled = total===0;
+      button.addEventListener("click",()=>{
+        $("filter").value=key;
+        renderRows();
+        $("filter").focus();
+      });
+      return button;
+    }));
   }
-  $("breakdown").replaceChildren(...breakdowns.map(([key,label])=>{
-    const total = counts.get(key) ?? 0;
-    const block = element("button");
-    block.type = "button";
-    block.className = "bar";
-    block.disabled = total === 0;
-    const text = element("span");
-    text.append(element("span",label),element("strong",number.format(total)));
-    const progress = Object.assign(element("progress"),{max:Math.max(rows.length,1),value:total});
-    progress.setAttribute("aria-hidden","true");
-    block.append(text,progress);
-    block.addEventListener("click",()=>{
-      const control=$(byModality?"modalidade":"filter");
-      control.value = key;
-      renderRows();
-      control.focus();
-    });
-    return block;
-  }));
   renderRows();
 }
 

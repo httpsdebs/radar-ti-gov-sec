@@ -273,3 +273,20 @@ h1, h2, h3 { text-wrap: balance; }
   color: var(--text);
 }
 .records-empty:not(:empty) { margin: 0 20px 16px; }
+
+[data-project="pncp"] .overview { grid-template-columns: minmax(0,1fr); }
+.pncp-charts {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 13px;
+}
+.pncp-charts p, .chart-value { color: var(--muted); font-size: .8125rem; }
+.chart-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+.chart-list li + li { margin-top: .25rem; }
+.chart-list button[aria-pressed="true"] > span > span { color: var(--accent); }
+.chart-list .bar > span { align-items: baseline; }
+.chart-list .bar span span { overflow-wrap: anywhere; }
+.chart-value { display: block; margin-block: .1rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 660px) {
+  .pncp-charts { grid-template-columns: minmax(0,1fr); }
+}

@@ -44,9 +44,15 @@ jobs:
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza dados públicos do Observatório'
             git push
           fi
+      - name: Preparar raiz e endereço legado do Pages
+        run: |
+          pages_dir="$RUNNER_TEMP/observatorio-pages"
+          mkdir -p "$pages_dir/interface"
+          cp -R interface/. "$pages_dir/"
+          cp -R interface/. "$pages_dir/interface/"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: interface
+          path: ${{ runner.temp }}/observatorio-pages
 
   publicar:
     needs: preparar
