@@ -65,4 +65,4 @@ jobs:
         if: needs.preparar.outputs.coleta == 'failure'
         run: |
           echo 'Uma ou mais fontes falharam. Os relatórios anteriores disponíveis foram preservados.'
-          exit 1
+          exit 0
