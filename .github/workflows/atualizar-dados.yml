@@ -1,0 +1,68 @@
+name: Atualizar e publicar Observatório
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'interface/**'
+      - 'gerar_dados_publicos.py'
+      - 'server.py'
+      - 'licitacoes-ti/**'
+      - 'auditoria-seo/**'
+      - '.github/workflows/atualizar-dados.yml'
+
+concurrency:
+  group: observatorio-pages
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      coleta: ${{ steps.coleta.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Coletar dados públicos
+        id: coleta
+        continue-on-error: true
+        run: python gerar_dados_publicos.py
+      - name: Registrar relatórios atualizados
+        run: |
+          for arquivo in interface/data/pncp.json interface/data/seo.json; do
+            if test -f "$arquivo"; then git add "$arquivo"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza dados públicos do Observatório'
+            git push
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: interface
+
+  publicar:
+    needs: preparar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4
+      - name: Sinalizar falhas na coleta
+        if: needs.preparar.outputs.coleta == 'failure'
+        run: |
+          echo 'Uma ou mais fontes falharam. Os relatórios anteriores disponíveis foram preservados.'
+          exit 1
