@@ -156,7 +156,7 @@ class IntegracaoTest(unittest.TestCase):
 
         rdap = {"events": [{"eventAction": "registration", "eventDate": datetime.now(timezone.utc).isoformat()}],
                 "entities": [{"roles": ["registrant"], "vcardArray": ["vcard", [["org", {}, "text", "Empresa teste"]]],
-                              "publicIds": [{"identifier": "123.456.789-00"}]}]}
+                              "publicIds": [{"identifier": "00000000000"}]}]}
         registro = server.seo.interpretar_rdap(rdap, "example.org")
         self.assertEqual(registro["documento"], "CPF ***.***.***-00")
         self.assertEqual(registro["titular"], "Empresa teste")

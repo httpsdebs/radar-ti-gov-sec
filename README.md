@@ -1,33 +1,25 @@
 # Observatório de Tecnologia | Radar TI Gov Sec
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Coleta%20di%C3%A1ria-2088FF?logo=githubactions&logoColor=white)
-![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Interface%20est%C3%A1tica-222222?logo=github&logoColor=white)
-![Zero-Cost Architecture](https://img.shields.io/badge/Zero--Cost%20Architecture-Sem%20servidor%20dedicado-2E7D32)
+Painel que reúne compras públicas de TI, consultas de vulnerabilidades em dependências e auditorias técnicas de sites.
 
-**[Abrir o Observatório no GitHub Pages](https://httpsdebs.github.io/radar-ti-gov-sec/)**
-
-Acompanhe compras públicas de TI, verifique vulnerabilidades nas suas dependências e consulte auditorias técnicas de sites em uma única interface.
+## O que faz
 
 - **Licitações de TI.** Explore relatórios de São Paulo e Rio de Janeiro do Portal Nacional de Contratações Públicas (PNCP). Veja modalidades, valores estimados e os cinco órgãos com mais publicações no recorte filtrado.
 - **Monitor de vulnerabilidades.** Consulte em tempo real no navegador a base Open Source Vulnerabilities (OSV) e veja identificadores Common Vulnerabilities and Exposures (CVE). Informe os pacotes manualmente ou importe `requirements.txt` ou `package.json`.
 - **Auditoria técnica de sites.** Consulte relatórios de SEO com meta tags, links quebrados, cabeçalhos de segurança HTTP, certificado TLS e registro do domínio via RDAP.
 
-## Arquitetura híbrida
+## Tecnologias
 
-```text
-PNCP + sites públicos ──► coletores Python no GitHub Actions ──► relatórios JSON
-                                      GitHub Pages ◄── interface + relatórios JSON
-                                           │
-                                           ▼
-                                       navegador ◄──► API OSV ao vivo
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Coleta%20di%C3%A1ria-2088FF?logo=githubactions&logoColor=white)
+![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Interface%20est%C3%A1tica-222222?logo=github&logoColor=white)
+![Zero-Cost Architecture](https://img.shields.io/badge/Zero--Cost%20Architecture-Sem%20servidor%20dedicado-2E7D32)
 
-Modo local opcional: navegador ◄──► servidor Python ◄──► fontes públicas
-```
+## Como abrir ou rodar
 
-A versão pública combina hospedagem estática no Pages, coleta programada no GitHub Actions e consultas à OSV feitas pelo navegador. O servidor Python local permite acionar coletas sob demanda, inclusive para auditar uma URL própria.
+**[Abrir o Observatório no GitHub Pages](https://httpsdebs.github.io/radar-ti-gov-sec/)**
 
-## Publicar grátis no GitHub Pages
+### Publicação no GitHub Pages
 
 O modo híbrido usa a OSV diretamente no navegador e relatórios públicos atualizados no GitHub Actions. O Pages hospeda apenas os arquivos estáticos de `interface/`. Em um repositório público, o GitHub Pages e o runner padrão do Actions estão disponíveis no plano gratuito.
 
@@ -62,7 +54,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory interface
 
 Abra `http://127.0.0.1:8080/`. O navegador usa HTTP para carregar os JSONs.
 
-## Executar localmente
+### Execução local
 
 Use Python 3.10 ou superior. Na raiz do projeto, execute:
 
@@ -78,7 +70,7 @@ Abra [http://127.0.0.1:8765/](http://127.0.0.1:8765/). O servidor usa a bibliote
 
 Cada painel mostra a hora da última coleta real. Ao tentar atualizar, ele mantém a última coleta disponível em memória até receber um novo relatório. Busca, filtros, detalhes e exportação CSV funcionam com o relatório exibido.
 
-## Consultar pela API
+### API local
 
 Com o servidor em execução:
 
@@ -100,7 +92,7 @@ Para declarar o ecossistema ou a versão de um pacote, use um objeto como `{"eco
 
 Os scripts de linha de comando continuam disponíveis. Consulte [Licitações de TI](licitacoes-ti/README.md), [Monitor de vulnerabilidades](monitor-cve/README.md) e [Auditoria de links e SEO](auditoria-seo/README.md).
 
-## Abrir no Habblaud
+### Integração com Habblaud
 
 Mantenha o servidor Python em execução. Em outro terminal, no diretório do Habblaud, execute:
 
@@ -111,3 +103,17 @@ HABBLAUD_PORTFOLIO_DIR="$HOME/Downloads/portfolio/interface" npm run dev
 Use **Abrir Observatório** na barra superior ou acesse `http://localhost:4747/observatorio/`. O Habblaud encaminha as três coletas ao servidor Python local. Se você iniciar o Python com `--port`, informe a mesma porta ao Habblaud em `HABBLAUD_PORTFOLIO_API_PORT`.
 
 O cartão **Escritório local** atualiza o resumo de agentes reais presentes, trabalhando ou aguardando resposta a cada dez segundos enquanto a aba estiver visível.
+
+## Fontes e créditos
+
+- [Portal Nacional de Contratações Públicas](https://pncp.gov.br/)
+- [Open Source Vulnerabilities](https://osv.dev/)
+- Páginas auditadas e registros públicos RDAP.
+
+## Decisões de projeto
+
+Os coletores Python publicam relatórios JSON pelo GitHub Actions. A interface estática lê esses relatórios e consulta a OSV pelo navegador. O servidor local permite coletas sob demanda.
+
+## Licença
+
+Licença a definir.
