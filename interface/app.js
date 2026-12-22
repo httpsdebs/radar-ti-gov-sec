@@ -68,7 +68,7 @@ function rankBuyers(records) {
 }
 const configs = {
   pncp:{
-    source:"Portal Nacional de Contratações Públicas (PNCP)", title:"Licitações de TI", desc:"Veja o que os órgãos públicos compram, os valores estimados e os prazos para enviar propostas.",
+    source:"Portal Nacional de Contratações Públicas (PNCP)", title:"Licitações de TI", desc:"Filtre os editais por órgão, modalidade e valor. Confira o prazo de cada proposta na tabela.",
     heading:"Publicações", columns:["Objeto e órgão","Valor estimado","Publicação","Fim das propostas"],
     filters:{all:"Todos os valores", known:"Com estimativa", unknown:"Sem estimativa"},
     valid:d=>Array.isArray(d.publicacoes) && d.publicacoes.every(r=>r && typeof r.objeto==="string"),
