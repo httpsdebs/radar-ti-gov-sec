@@ -1,23 +1,27 @@
-# Observatório de Tecnologia | Radar TI Gov Sec
+![Observatório de TI — Compras públicas e segurança](./assets/cover.svg)
 
-Painel que reúne compras públicas de TI, consultas de vulnerabilidades em dependências e auditorias técnicas de sites.
+# Observatório de TI
+
+**[Demonstração ao vivo (GitHub Pages)](https://httpsdebs.github.io/radar-ti-gov-sec/)**
+
+## O que é
+
+Painel de licitações de TI, vulnerabilidades de pacotes e auditorias de sites.<br>
+Consulte publicações do PNCP e compare valores por órgão.
+
+## Tecnologias
+
+Python, JavaScript, GitHub Actions.
+
+## Execução local
+
+Na raiz do repositório, execute `python3 -m http.server 8000` e abra [localhost:8000](http://localhost:8000/).
 
 ## O que faz
 
 - **Licitações de TI.** Explore relatórios de São Paulo e Rio de Janeiro do Portal Nacional de Contratações Públicas (PNCP). Veja modalidades, valores estimados e os cinco órgãos com mais publicações no recorte filtrado.
 - **Monitor de vulnerabilidades.** Consulte em tempo real no navegador a base Open Source Vulnerabilities (OSV) e veja identificadores Common Vulnerabilities and Exposures (CVE). Informe os pacotes manualmente ou importe `requirements.txt` ou `package.json`.
 - **Auditoria técnica de sites.** Consulte relatórios de SEO com meta tags, links quebrados, cabeçalhos de segurança HTTP, certificado TLS e registro do domínio via RDAP.
-
-## Tecnologias
-
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Coleta%20di%C3%A1ria-2088FF?logo=githubactions&logoColor=white)
-![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Interface%20est%C3%A1tica-222222?logo=github&logoColor=white)
-![Zero-Cost Architecture](https://img.shields.io/badge/Zero--Cost%20Architecture-Sem%20servidor%20dedicado-2E7D32)
-
-## Como abrir ou rodar
-
-**[Abrir o Observatório no GitHub Pages](https://httpsdebs.github.io/radar-ti-gov-sec/)**
 
 ### Publicação no GitHub Pages
 
