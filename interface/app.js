@@ -515,6 +515,38 @@ $("hide-closed").addEventListener("click",event=>{
   button.setAttribute("aria-pressed",String(!pressed));
   renderRows();
 });
+// O recorte embarcado continua acessível se até o JSON público falhar.
+const snapshots = JSON.parse($("pncp-snapshot").textContent);
+function lastSample() {
+  const uf = backendAvailable ? $("uf").value : publicSelection.pncp;
+  const previous = reports.pncp;
+  if (previous?.publicacoes.length && previous.consulta?.uf === uf) return previous;
+  try {
+    const saved = JSON.parse(localStorage.getItem("pncp:"+uf));
+    if (saved?.consulta?.uf === uf && configs.pncp.valid(saved) &&
+        saved.publicacoes.length && Number.isFinite(Date.parse(saved.gerado_em)) &&
+        (!snapshots[uf] || Date.parse(saved.gerado_em) > Date.parse(snapshots[uf].gerado_em))) {
+      return saved;
+    }
+  } catch { /* O navegador pode bloquear o armazenamento local. */ }
+  return snapshots[uf] ?? snapshots.SP;
+}
+$("retry-pncp").addEventListener("click", () => {
+  if (backendAvailable) $("pncp-form").requestSubmit();
+  else reloadPublic();
+});
+$("sample-pncp").addEventListener("click", () => {
+  const sample = lastSample();
+  reports.pncp = {...sample, amostra:true, cache:true, publico:false};
+  $("search").value = "";
+  $("filter").value = "all";
+  $("modalidade").selectedIndex = 0;
+  $("hide-closed").setAttribute("aria-pressed","false");
+  render();
+  $("metrics").scrollIntoView({block:"center"});
+});
+$("uf").addEventListener("change",renderStatus);
+
 function renderStatus() {
   const state = requests[active] ?? {};
   const data = reports[active];
@@ -527,13 +559,20 @@ function renderStatus() {
   $("loading").hidden=!state.pending;
   const source = data?.publico ? "Dados reais" : data ? (state.fresh && !data.cache ? "Dados ao vivo" : "Cache / última coleta")
     : "Aguardando dados";
-  explainAbbreviations($("source"),configs[active].source + " · " + source);
+  const recovery = active==="pncp" && Boolean(state.error);
+  $("pncp-recovery").hidden = !recovery;
+  if (recovery) {
+    $("sample-pncp").textContent = "Ver última amostra · " + lastSample().consulta.uf;
+  }
+  if (active==="pncp") $("source").textContent = "PNCP · Licitações TI";
+  else explainAbbreviations($("source"),configs[active].source + " · " + source);
   $("source").dataset.status=data ? state.fresh && !data.cache && !data.publico ? "live" : "cache" : "idle";
   $("notice").classList.toggle("feedback",Boolean(state.error));
   $("notice").textContent=[
     state.pending && "Carregando dados…",
     state.error && active==="seo" && data?.resultados.length && seoUnavailable,
-    state.error || data?.aviso,
+    recovery ? "Não foi possível atualizar o PNCP." : state.error || data?.aviso,
+    data?.amostra && "Amostra histórica · não representa todas as licitações",
     data?.publico && `Dados reais · Atualizado automaticamente via GitHub Actions em ${timestamp.format(new Date(data.gerado_em))}`,
     data && !data.publico && "Última coleta real: " + timestamp.format(new Date(data.gerado_em)),
     data?.consulta && [data.consulta.uf, date(data.consulta.inicio)+" a "+date(data.consulta.fim)].join(" · "),
@@ -556,6 +595,12 @@ async function runCollection(project, load) {
     if (!data || data.demonstracao===true || !configs[project].valid(data) ||
         !Number.isFinite(Date.parse(data.gerado_em))) {
       throw new Error("A fonte devolveu um relatório inválido.");
+    }
+    if (project==="pncp" && data.consulta?.uf && data.publicacoes.length) {
+      try {
+        const sample = {...data, publicacoes:data.publicacoes.slice(0, 3)};
+        localStorage.setItem("pncp:"+data.consulta.uf, JSON.stringify(sample));
+      } catch { /* A coleta continua válida sem persistência. */ }
     }
     reports[project]=data;
     state.fresh=!data.cache && !data.publico;
@@ -591,7 +636,7 @@ function collect(project, endpoint, body) {
       headers:body ? {"Content-Type":"application/json"} : {},
       body:body ? JSON.stringify(body) : null,
       cache:"no-store",
-      signal:AbortSignal.timeout(240000),
+      signal:AbortSignal.timeout(project==="pncp" ? 15000 : 240000),
     });
     const data=await response.json();
     if (!response.ok) throw new Error(data.error || "A coleta falhou.");

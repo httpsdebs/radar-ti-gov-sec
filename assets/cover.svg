@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 248" role="img" aria-labelledby="title desc">
+  <title id="title">Observatório de TI</title>
+  <desc id="desc">Compras públicas e segurança</desc>
+  <rect width="960" height="248" rx="24" fill="#091530"/>
+  <g font-family="Arial, sans-serif" fill="#c1ef86">
+    <text x="44" y="56" font-size="18" font-weight="bold" letter-spacing="4">HTTPSDEBS / 02</text>
+    <text x="42" y="134" font-size="54" font-weight="bold" fill="#ffffff">Observatório de TI</text>
+    <text x="44" y="191" font-size="29">Compras públicas e segurança</text>
+    <g transform="translate(827 124)">
+      <rect x="-85" y="-85" width="170" height="170" rx="42" transform="rotate(-25)" fill="none" stroke="currentColor" color="#c1ef86" stroke-width="2"/>
+      <circle r="70"/>
+      <text y="15" font-size="44" font-weight="bold" text-anchor="middle" fill="#091530">TI</text>
+    </g>
+  </g>
+</svg>
