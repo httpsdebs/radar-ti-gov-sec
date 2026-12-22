@@ -9,6 +9,10 @@
 Painel de licitações de TI, vulnerabilidades de pacotes e auditorias de sites.<br>
 Consulte publicações do PNCP e compare valores por órgão.
 
+## Interação
+
+Na aba de licitações, as métricas e as linhas da tabela aparecem em sequência. Toque em uma métrica para virar o cartão e consultar a cobertura da coleta ou os dados usados no cálculo. Toque outra vez para voltar.
+
 ## Tecnologias
 
 Python, JavaScript, GitHub Actions.

@@ -320,8 +320,23 @@ function chartBar(tag, label, count, max, note) {
   return block;
 }
 
-function renderMetrics(stats) {
-  $("metrics").replaceChildren(...stats.map(([label,value,note])=>{
+function metricDetails(records) {
+  const report=reports.pncp;
+  const query=report?.consulta;
+  const priced=records.filter(row=>Number.isFinite(row.valor_estimado_brl));
+  const leader=rankBuyers(records)[0];
+  const scope=query ? [query.uf,date(query.inicio),date(query.fim)].join(" · ") : "PNCP";
+  return [
+    scope+" · "+(report?.amostra ? "Amostra" : query?.completa===false ? "Coleta parcial" : "Recorte filtrado"),
+    "Municípios distintos no recorte: "+new Set(records.map(row=>row.municipio).filter(Boolean)).size,
+    priced.length+" com estimativa · "+(records.length-priced.length)+" sem valor informado",
+    "Média em reais entre "+priced.length+" publicações com valor informado.",
+    leader ? leader.orgao+" · "+leader.total+" de "+records.length+" publicações" : "Nenhum comprador neste recorte."
+  ];
+}
+function renderMetrics(stats,records) {
+  const metadata=records && metricDetails(records);
+  $("metrics").replaceChildren(...stats.map(([label,value,note],index)=>{
     const div=element("div");
     const amount=element("dd",typeof value==="number"?number.format(value):value);
     if (note) {
@@ -329,6 +344,25 @@ function renderMetrics(stats) {
       amount.append(Object.assign(element("span",note),{className:"sub"}));
     }
     div.append(element("dt",label),amount);
+    if (metadata && reports.pncp) {
+      div.classList.add("turnable");
+      div.style.setProperty("--order",index);
+      const button=element("button","↻");
+      button.type="button";
+      button.setAttribute("aria-label","Detalhes de "+label);
+      button.setAttribute("aria-expanded","false");
+      const back=element("span",metadata[index]);
+      back.className="metric-back";
+      back.setAttribute("aria-hidden","true");
+      amount.after(button,back);
+      button.addEventListener("click",()=>{
+        const turned=div.classList.toggle("turned");
+        button.setAttribute("aria-expanded",String(turned));
+        back.setAttribute("aria-hidden",String(!turned));
+        amount.setAttribute("aria-hidden",String(turned));
+        button.setAttribute("aria-label",turned ? "Voltar · "+label : "Detalhes de "+label);
+      });
+    }
     return div;
   }));
 }
@@ -375,7 +409,7 @@ function renderRows() {
   if (active==="pncp") {
     const records = visible.map(row=>row.record);
     renderProcurementCharts(records);
-    renderMetrics(configs.pncp.stats({publicacoes:records}));
+    renderMetrics(configs.pncp.stats({publicacoes:records}),records);
   }
   $("export").disabled = visible.length === 0;
   $("count").textContent = `${number.format(visible.length)} de ${number.format(rows.length)} registros`;
@@ -420,6 +454,12 @@ function renderRows() {
     fragment.append(tr);
   }
   $("tbody").replaceChildren(fragment);
+  if(active==="pncp" && reports.pncp){
+    Array.from($("tbody").rows).slice(0,10).forEach((row,i)=>{
+      row.classList.add("assemble-row");
+      row.style.setProperty("--order",i+3);
+    });
+  }
   const state = requests[active];
   let message = "";
   if (!visible.length) {
@@ -822,6 +862,12 @@ if (loopback && location.pathname.startsWith("/observatorio/") && location.port!
     }
   }
   refreshOffice();
-  setInterval(refreshOffice,10000);
-  document.addEventListener("visibilitychange",refreshOffice);
+  let officeTimer=setInterval(refreshOffice,10000);
+  document.addEventListener("visibilitychange",()=>{
+    clearInterval(officeTimer);
+    if(!document.hidden){
+      refreshOffice();
+      officeTimer=setInterval(refreshOffice,10000);
+    }
+  });
 }
